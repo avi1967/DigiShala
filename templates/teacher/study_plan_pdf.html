@@ -1,0 +1,45 @@
+<div class="bg-white p-6 rounded-xl border mt-6">
+    <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold">AI-Generated Study Plan</h3>
+
+        <a href="/teacher/study-plan/{{ selected_student.id }}"
+            class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+            Download AI Study Plan (PDF)
+        </a>
+
+    </div>
+
+    {% if study_plan %}
+    <table class="w-full text-sm border rounded-lg overflow-hidden">
+        <thead class="bg-gray-100">
+            <tr>
+                <th class="p-3 text-left">Subject</th>
+                <th class="p-3 text-left">Average</th>
+                <th class="p-3 text-left">Priority</th>
+                <th class="p-3 text-left">Daily Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in study_plan %}
+            <tr class="border-t">
+                <td class="p-3 font-medium">{{ s.subject }}</td>
+                <td class="p-3">{{ s.average }}%</td>
+                <td class="p-3">
+                    <span class="
+                        px-2 py-1 rounded text-xs font-semibold
+                        {% if s.priority == 'High' %} bg-red-100 text-red-700
+                        {% elif s.priority == 'Medium' %} bg-yellow-100 text-yellow-700
+                        {% else %} bg-green-100 text-green-700 {% endif %}
+                    ">
+                        {{ s.priority }}
+                    </span>
+                </td>
+                <td class="p-3">{{ s.daily_time }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="text-gray-400 italic">No study plan available yet.</p>
+    {% endif %}
+</div>

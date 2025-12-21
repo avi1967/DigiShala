@@ -5,17 +5,28 @@ from starlette.middleware.sessions import SessionMiddleware
 from database import get_connection
 from datetime import date, datetime
 import calendar
+from utils.pdf_generator import generate_study_plan_pdf
+from ai_logic import generate_study_plan
+from fastapi.responses import FileResponse
+import os
+from dotenv import load_dotenv
+import os
 
+load_dotenv()
 
 from ai_logic import (
+    analyze_student_performance,
     get_avg_and_percentile,
     analyze_subjects,
-    get_exam_wise_marks,
     get_monthly_attendance,
-    analyze_student_performance
+    get_exam_wise_marks
 )
+
 from fastapi.staticfiles import StaticFiles
 from decimal import Decimal
+from fastapi.responses import FileResponse
+from ai_logic import generate_study_plan
+from utils.pdf_generator import generate_study_plan_pdf
 
 
 app = FastAPI()
@@ -35,6 +46,7 @@ def require_login(request: Request):
     if "user" not in request.session:
         return RedirectResponse("/", 302)
     return None
+
 
 
 def sidebar_context(request: Request, active_page: str):
@@ -305,7 +317,6 @@ def mark_attendance(
 
 
 
-
 @app.get("/teacher/performance")
 def teacher_performance(
     request: Request,
@@ -318,7 +329,7 @@ def teacher_performance(
     conn = get_connection()
     cur = conn.cursor(dictionary=True)
 
-    # ---------- STUDENT LIST WITH AVERAGE ----------
+    # ---------- STUDENT LIST ----------
     cur.execute("""
         SELECT s.id,
                s.full_name,
@@ -326,13 +337,12 @@ def teacher_performance(
                ROUND(AVG(m.marks_obtained / m.max_marks * 100), 1) AS avg_marks
         FROM students s
         LEFT JOIN marks m ON s.id = m.student_id
-        WHERE s.status = 'ACTIVE'
+        WHERE s.status='ACTIVE'
         GROUP BY s.id
         ORDER BY s.full_name
     """)
     students = cur.fetchall()
 
-    # Convert Decimal → float
     for s in students:
         s["avg_marks"] = safe_float(s["avg_marks"]) if s["avg_marks"] else 0
 
@@ -406,6 +416,20 @@ def teacher_performance(
     cur.close()
     conn.close()
 
+    # =====================================================
+    # 🤖 AI ANALYSIS (NOT HARDCODED)
+    # =====================================================
+    ai_result = analyze_student_performance(student_id)
+
+    """
+    ai_result MUST return:
+    {
+        "learning_type": "Visual / Analytical / Practice-Oriented",
+        "study_plan": [ "string", "string", ... ],
+        "predicted_final": float
+    }
+    """
+
     # ---------- RENDER ----------
     return templates.TemplateResponse(
         "teacher/performance.html",
@@ -413,8 +437,9 @@ def teacher_performance(
             "request": request,
             "students": students,
             "selected_student": selected_student,
+
+            # normal analytics
             "avg_marks": avg_marks,
-            "percentile": "—",  # optional later
             "subjects_count": subjects_count,
             "chart_labels": chart_labels,
             "chart_values": chart_values,
@@ -423,15 +448,52 @@ def teacher_performance(
             "exam_breakdown": exam_breakdown,
             "trend_labels": trend_labels,
             "trend_values": trend_values,
+
+            # 🤖 AI OUTPUTS
+            "learning_type": ai_result["learning_type"],
+            "study_plan": ai_result["study_plan"],
+            "predicted_final": ai_result["predicted_final"],
+
             **sidebar_context(request, "performance")
         }
     )
 
 
+@app.get("/teacher/study-plan/{student_id}")
+def teacher_download_study_plan(
+    request: Request,
+    student_id: int
+):
+    if "user" not in request.session or request.session["user"]["role"] != "TEACHER":
+        return RedirectResponse("/", 302)
 
-from fastapi import UploadFile, File, Form
-from datetime import date
-import os
+    conn = get_connection()
+    cur = conn.cursor(dictionary=True)
+
+    cur.execute("SELECT full_name FROM students WHERE id=%s", (student_id,))
+    student = cur.fetchone()
+    conn.close()
+
+    if not student:
+        return RedirectResponse("/teacher/performance", 302)
+
+    study_plan = generate_study_plan(student_id)
+
+    pdf_path = generate_study_plan_pdf(
+        student_name=student["full_name"],
+        study_plan=study_plan
+    )
+
+    return FileResponse(
+        pdf_path,
+        filename=f"{student['full_name']}_Study_Plan.pdf",
+        media_type="application/pdf"
+    )
+
+
+
+
+
 
 @app.get("/teacher/certificates")
 def teacher_certificates(request: Request, student_id: int | None = None):
@@ -755,16 +817,56 @@ def appointment_sent(request: Request):
         {"request": request, **sidebar_context(request, "appointment")}
     )
 
-
 @app.get("/parent/performance")
 def parent_performance(request: Request):
-    if "user" not in request.session:
+    # ---------- AUTH ----------
+    if "user" not in request.session or request.session["user"]["role"] != "PARENT":
         return RedirectResponse("/", 302)
 
     student_id = request.session["user"]["student_id"]
 
+    # ---------- AI ANALYSIS ----------
+    """
+    analyze_student_performance(student_id) should return:
+    {
+        avg_marks,
+        percentile,
+        strong_subjects,
+        weak_subjects,
+        chart_labels,
+        chart_values,
+        predicted_final,
+        learning_type,
+        study_plan
+    }
+    """
     analysis = analyze_student_performance(student_id)
 
+    # ---------- SAFETY NORMALIZATION ----------
+    # (prevents Decimal / None issues in templates & charts)
+
+    analysis["avg_marks"] = float(analysis.get("avg_marks", 0))
+    predicted = analysis.get("predicted_final")
+
+    analysis["predicted_final"] = (
+        round(float(predicted), 1)
+        if predicted is not None
+        else None
+    )
+    analysis["percentile"] = analysis.get("percentile", "—")
+
+    analysis["chart_labels"] = analysis.get("chart_labels", [])
+    analysis["chart_values"] = [
+        float(v) for v in analysis.get("chart_values", [])
+    ]
+
+    analysis["strong_subjects"] = analysis.get("strong_subjects", [])
+    analysis["weak_subjects"] = analysis.get("weak_subjects", [])
+
+    analysis["study_plan"] = analysis.get("study_plan", [])
+    analysis["learning_type"] = analysis.get("learning_type", "Undetermined")
+
+    # ---------- RENDER ----------
     return templates.TemplateResponse(
         "parent/performance.html",
         {
@@ -774,8 +876,35 @@ def parent_performance(request: Request):
         }
     )
 
+@app.get("/parent/study-plan/download")
+def download_study_plan(request: Request):
+    if "user" not in request.session or request.session["user"]["role"] != "PARENT":
+        return RedirectResponse("/", 302)
 
-import os
+    student_id = request.session["user"]["student_id"]
+
+    conn = get_connection()
+    cur = conn.cursor(dictionary=True)
+
+    cur.execute("SELECT full_name FROM students WHERE id=%s", (student_id,))
+    student = cur.fetchone()
+    conn.close()
+
+    study_plan = generate_study_plan(student_id)
+
+    pdf_path = generate_study_plan_pdf(
+        student_name=student["full_name"],
+        study_plan=study_plan
+    )
+
+    return FileResponse(
+        pdf_path,
+        filename="AI_Study_Plan.pdf",
+        media_type="application/pdf"
+    )
+
+
+
 
 @app.get("/parent/certificates")
 def parent_certificates(request: Request):
@@ -859,7 +988,6 @@ def create_bulletin(
     filename = None
 
     if file and file.filename:
-        import os
         os.makedirs("uploads", exist_ok=True)
 
         filename = file.filename

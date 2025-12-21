@@ -1,118 +1,157 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="p-8">
-    <h1 class="text-2xl font-bold text-gray-800 mb-8">My Child's Performance</h1>
 
-    <!-- METRICS -->
+<div class="p-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-8">
+        My Child's Performance Overview
+    </h1>
+
+    <!-- ================= METRICS ================= -->
     <div class="grid grid-cols-4 gap-6 mb-10">
 
-        <div class="bg-white p-6 rounded-xl shadow-sm border flex justify-between">
-            <div>
-                <p class="text-xs text-gray-400 font-bold">Average Marks</p>
-                <h2 class="text-3xl font-bold mt-2">{{ avg_marks }}%</h2>
-            </div>
-            <div class="bg-blue-50 p-3 rounded-lg">
-                <i class="fa-solid fa-bullseye text-blue-500"></i>
-            </div>
+        <div class="bg-white p-6 rounded-xl border">
+            <p class="text-xs text-gray-400 font-bold">Average Marks</p>
+            <h2 class="text-3xl font-bold mt-2">{{ avg_marks }}%</h2>
         </div>
 
-        <div class="bg-white p-6 rounded-xl shadow-sm border flex justify-between">
-            <div>
-                <p class="text-xs text-gray-400 font-bold">Class Percentile</p>
-                <h2 class="text-3xl font-bold mt-2">{{ percentile }}th</h2>
-            </div>
-            <div class="bg-green-50 p-3 rounded-lg">
-                <i class="fa-solid fa-ribbon text-green-500"></i>
-            </div>
+        <div class="bg-white p-6 rounded-xl border">
+            <p class="text-xs text-gray-400 font-bold">Class Percentile</p>
+            <h2 class="text-3xl font-bold mt-2">{{ percentile }}</h2>
         </div>
 
-        <div class="bg-white p-6 rounded-xl shadow-sm border flex justify-between">
-            <div>
-                <p class="text-xs text-gray-400 font-bold">Strong Subjects</p>
-                <h2 class="text-3xl font-bold mt-2">{{ strong_subjects|length }}</h2>
-            </div>
-            <div class="bg-emerald-50 p-3 rounded-lg">
-                <i class="fa-solid fa-arrow-trend-up text-emerald-500"></i>
-            </div>
+        <div class="bg-white p-6 rounded-xl border">
+            <p class="text-xs text-gray-400 font-bold">Predicted Final Score</p>
+            <h2 class="text-3xl font-bold mt-2 text-blue-600">
+                {{ predicted_final }}%
+            </h2>
         </div>
 
-        <div class="bg-white p-6 rounded-xl shadow-sm border flex justify-between">
-            <div>
-                <p class="text-xs text-gray-400 font-bold">Needs Improvement</p>
-                <h2 class="text-3xl font-bold mt-2">{{ weak_subjects|length }}</h2>
-            </div>
-            <div class="bg-orange-50 p-3 rounded-lg">
-                <i class="fa-solid fa-arrow-trend-down text-orange-500"></i>
-            </div>
+        <div class="bg-white p-6 rounded-xl border">
+            <p class="text-xs text-gray-400 font-bold">Learning Style</p>
+            <h2 class="text-lg font-bold mt-3 text-emerald-600">
+                {{ learning_type }}
+            </h2>
         </div>
 
     </div>
 
-    <!-- CHART -->
-    <div class="bg-white p-8 rounded-xl border mb-8">
+    <!-- ================= SUBJECT PERFORMANCE ================= -->
+    <div class="bg-white p-8 rounded-xl border mb-10">
         <h3 class="font-bold mb-6">Subject-wise Performance</h3>
-        <canvas id="parentChart" height="100"></canvas>
+        <canvas id="parentChart" height="120"></canvas>
     </div>
 
-    <!-- WEAK / STRONG -->
-    <div class="grid grid-cols-2 gap-8">
+    <!-- ================= STRONG / WEAK ================= -->
+    <div class="grid grid-cols-2 gap-8 mb-10">
 
         <div class="bg-white p-6 rounded-xl border">
-            <h3 class="text-orange-600 font-bold mb-4 flex items-center gap-2">
-                <i class="fa-solid fa-wave-square"></i> Subjects Needing Improvement
+            <h3 class="text-red-600 font-bold mb-4">
+                Subjects Needing Improvement
             </h3>
-            <div class="space-y-2">
-                {% for s in weak_subjects %}
-                <div class="flex justify-between p-3 bg-orange-50 rounded-lg text-sm">
-                    <span class="font-medium">{{ s.subject }}</span>
-                    <span>{{ s.avg }}%</span>
-                </div>
-                {% else %}
-                <p class="text-sm text-gray-400">No weak subjects 🎉</p>
-                {% endfor %}
+            {% for s in weak_subjects %}
+            <div class="flex justify-between p-3 bg-red-50 rounded-lg text-sm mb-2">
+                <span>{{ s.subject }}</span>
+                <span class="font-bold">{{ s.avg }}%</span>
             </div>
+            {% else %}
+            <p class="text-sm text-gray-400">No weak subjects 🎉</p>
+            {% endfor %}
         </div>
 
         <div class="bg-white p-6 rounded-xl border">
-            <h3 class="text-emerald-600 font-bold mb-4 flex items-center gap-2">
-                <i class="fa-solid fa-bolt"></i> Strong Subjects
+            <h3 class="text-green-600 font-bold mb-4">
+                Strong Subjects
             </h3>
-            <div class="space-y-2">
-                {% for s in strong_subjects %}
-                <div class="flex justify-between p-3 bg-emerald-50 rounded-lg text-sm">
-                    <span class="font-medium">{{ s.subject }}</span>
-                    <span>{{ s.avg }}%</span>
-                </div>
-                {% else %}
-                <p class="text-sm text-gray-400">No strong subjects yet</p>
-                {% endfor %}
+            {% for s in strong_subjects %}
+            <div class="flex justify-between p-3 bg-green-50 rounded-lg text-sm mb-2">
+                <span>{{ s.subject }}</span>
+                <span class="font-bold">{{ s.avg }}%</span>
             </div>
+            {% else %}
+            <p class="text-sm text-gray-400">Still improving</p>
+            {% endfor %}
         </div>
 
+    </div>
+<!-- ================= AI STUDY PLAN ================= -->
+<div class="bg-white p-8 rounded-xl border mb-10">
+    <div class="flex justify-between items-center mb-6">
+        <h3 class="font-bold text-lg">
+            AI-Generated Personalized Study Plan
+        </h3>
+
+        <a href="/parent/study-plan/download"
+           class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">
+            Download PDF
+        </a>
+    </div>
+
+    <div class="space-y-4">
+        {% for plan in study_plan %}
+        <div class="border rounded-lg p-4 bg-gray-50">
+            <p class="font-semibold text-lg">
+                {{ plan.subject }}
+            </p>
+
+            <p class="text-sm text-gray-600">
+                Average Score: {{ plan.average }}%
+            </p>
+
+            <p class="text-sm">
+                Priority:
+                <span class="font-semibold">
+                    {{ plan.priority }}
+                </span>
+            </p>
+
+            <p class="text-sm">
+                Daily Study Time: {{ plan.daily_time }}
+            </p>
+        </div>
+        {% else %}
+        <p class="text-sm text-gray-400 italic">
+            No study plan available
+        </p>
+        {% endfor %}
     </div>
 </div>
 
+
+<!-- ================= SAFE JSON ================= -->
+<script type="application/json" id="chart-data">
+{
+    "labels": {{ chart_labels | tojson }},
+    "scores": {{ chart_values | tojson }}
+}
+</script>
+
+<!-- ================= CHART SCRIPT ================= -->
 <script>
-    const chartElement = document.getElementById('parentChart');
+    const chartData = JSON.parse(
+        document.getElementById("chart-data").textContent
+    );
 
-    const labels = JSON.parse(chartElement.getAttribute('data-labels'));
-    const scores = JSON.parse(chartElement.getAttribute('data-scores'));
-
-    new Chart(chartElement, {
-        type: 'bar',
+    new Chart(document.getElementById("parentChart"), {
+        type: "bar",
         data: {
-            labels: labels,
+            labels: chartData.labels,
             datasets: [{
-                label: 'Average Score',
-                data: scores,
-                backgroundColor: '#10b981',
+                label: "Average Score",
+                data: chartData.scores,
+                backgroundColor: "#10b981",
                 borderRadius: 6
             }]
         },
         options: {
             plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, max: 100 } }
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
         }
     });
 </script>
+
 {% endblock %}
