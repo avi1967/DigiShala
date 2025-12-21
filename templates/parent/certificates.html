@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="p-8">
+    <h1 class="text-2xl font-bold mb-6">My Certificates</h1>
+
+    {% for c in certificates %}
+    <div class="flex justify-between items-center p-6 border rounded-xl mb-4 bg-white">
+        <div>
+            <p class="font-bold">{{ c.title }}</p>
+            <p class="text-sm text-gray-500">{{ c.description }}</p>
+            <p class="text-xs text-gray-400">Issued: {{ c.issued_date }}</p>
+        </div>
+        <a href="/uploads/certificates/{{ c.file_name }}" class="bg-blue-600 text-white px-4 py-2 rounded text-sm">
+            Download
+        </a>
+    </div>
+    {% else %}
+    <p class="text-gray-400 italic">No certificates available.</p>
+    {% endfor %}
+</div>
+
+{% endblock %}

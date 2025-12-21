@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+venv/
+.env/
+
+# Uploads 
+uploads/
+
+# OS
+.DS_Store
+Thumbs.db
+
+node_modules/

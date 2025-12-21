@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="p-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-8">Class Dashboard</h1>
+
+    <!-- METRICS -->
+    <div class="grid grid-cols-4 gap-6 mb-10">
+
+        <a href="/teacher/attendance" class="block hover:scale-[1.02] transition-transform">
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border flex justify-between
+            cursor-pointer hover:bg-red-50">
+                <div>
+                    <p class="text-xs font-semibold text-gray-400 uppercase">
+                        Absentees Today
+                    </p>
+                    <h2 class="text-3xl font-bold mt-2">{{ absentees_today }}</h2>
+                </div>
+
+                <div class="bg-red-50 p-3 rounded-lg">
+                    <i class="fa-solid fa-user-xmark text-red-500"></i>
+                </div>
+            </div>
+
+        </a>
+
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border flex justify-between">
+            <div>
+                <p class="text-xs font-semibold text-gray-400 uppercase">Avg Class Marks</p>
+                <h2 class="text-3xl font-bold mt-2">{{ avg_class_marks }}%</h2>
+            </div>
+            <div class="bg-blue-50 p-3 rounded-lg">
+                <i class="fa-solid fa-chart-area text-blue-500"></i>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border flex justify-between">
+            <div>
+                <p class="text-xs font-semibold text-gray-400 uppercase">Total Students</p>
+                <h2 class="text-3xl font-bold mt-2">{{ total_students }}</h2>
+            </div>
+            <div class="bg-green-50 p-3 rounded-lg">
+                <i class="fa-solid fa-calendar-check text-green-500"></i>
+            </div>
+        </div>
+
+        <a href="/teacher/appointment" class="block hover:scale-[1.02] transition-transform">
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border flex justify-between
+            cursor-pointer hover:bg-purple-50">
+                <div>
+                    <p class="text-xs font-semibold text-gray-400 uppercase">
+                        Pending Requests
+                    </p>
+                    <h2 class="text-3xl font-bold mt-2">{{ pending_tasks }}</h2>
+                </div>
+
+                <div class="bg-purple-50 p-3 rounded-lg">
+                    <i class="fa-solid fa-check-to-slot text-purple-500"></i>
+                </div>
+            </div>
+
+        </a>
+
+
+    </div>
+
+    <div class="grid grid-cols-2 gap-8">
+
+        <!-- UPCOMING ASSESSMENTS -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border">
+            <h3 class="font-bold mb-4">Upcoming Assessments</h3>
+
+            {% if upcoming_exams %}
+            <div class="space-y-3">
+                {% for exam in upcoming_exams %}
+                <div class="flex justify-between p-4 bg-gray-50 rounded-lg">
+                    <span>
+                        {{ exam.subject }}<br>
+                        <small class="text-gray-400">Class</small>
+                    </span>
+                    <span class="text-gray-500 text-sm">
+                        {{ exam.assessment_date.strftime('%d %b %Y') }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-gray-400 text-sm">No upcoming assessments.</p>
+            {% endif %}
+        </div>
+
+        <!-- TASKS -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border">
+            <h3 class="font-bold mb-4">Pending Actions</h3>
+
+            {% if pending_tasks > 0 %}
+            <div class="p-4 bg-yellow-50 rounded-lg text-sm text-yellow-800">
+                You have {{ pending_tasks }} appointment request(s) to review.
+            </div>
+            {% else %}
+            <p class="text-gray-400 text-sm">All caught up 🎉</p>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="p-8">
+
+    <!-- HEADER -->
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">
+            Appointments
+        </h1>
+
+        <button onclick="openModal()" class="bg-emerald-600 text-white px-6 py-2 rounded-lg font-bold">
+            Book New Appointment
+        </button>
+    </div>
+
+    <!-- ================= APPOINTMENT LIST ================= -->
+    <div class="space-y-4">
+
+        {% for a in appointments %}
+        <div class="bg-white border rounded-xl p-5 shadow-sm">
+
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="font-bold text-gray-800">
+                        {{ a.datetime.strftime('%d %b %Y, %I:%M %p') }}
+                    </p>
+                    <p class="text-sm text-gray-600 mt-1">
+                        {{ a.purpose }}
+                    </p>
+                </div>
+
+                <!-- STATUS -->
+                <div class="text-sm font-bold">
+                    {% if a.status == 'PENDING' %}
+                    <span class="text-yellow-600">⏳ Pending</span>
+                    {% elif a.status == 'APPROVED' %}
+                    <span class="text-green-600">✔ Approved</span>
+                    {% elif a.status == 'REJECTED' %}
+                    <span class="text-red-600">✖ Rejected</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- STATUS TIMELINE -->
+            <div class="mt-4 flex items-center gap-3 text-xs text-gray-500">
+                <span class="font-semibold">Requested</span>
+                <span>→</span>
+                <span class="{% if a.status != 'PENDING' %}font-semibold{% endif %}">
+                    {{ a.status.title() }}
+                </span>
+            </div>
+
+        </div>
+        {% else %}
+        <p class="text-gray-400 italic">
+            No appointments booked yet.
+        </p>
+        {% endfor %}
+
+    </div>
+</div>
+
+<!-- ================= MODAL ================= -->
+<div id="modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50">
+
+    <div class="bg-white rounded-xl w-[420px] p-6">
+        <h3 class="font-bold text-lg mb-4">
+            New Appointment
+        </h3>
+
+        <form method="post" action="/parent/appointment">
+            <label class="text-sm font-bold">Date & Time</label>
+            <input type="datetime-local" name="datetime" class="w-full border rounded-lg p-2 mb-4" required>
+
+            <label class="text-sm font-bold">Reason</label>
+            <textarea name="purpose" class="w-full border rounded-lg p-2 mb-4" placeholder="Reason for appointment..."
+                required></textarea>
+
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-lg">
+                    Cancel
+                </button>
+
+                <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-lg font-bold">
+                    Confirm Appointment
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openModal() {
+        const modal = document.getElementById("modal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+    }
+
+    function closeModal() {
+        const modal = document.getElementById("modal");
+        modal.classList.add("hidden");
+    }
+</script>
+
+{% endblock %}

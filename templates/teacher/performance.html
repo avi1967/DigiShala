@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="p-8">
+    <h1 class="text-2xl font-bold mb-6">Performance Tracking</h1>
+
+    <!-- SEARCH -->
+    <input id="studentSearch" type="text" class="w-full mb-6 p-2 border rounded-lg text-sm"
+        placeholder="Search by student name or ID...">
+
+    <div class="flex gap-6">
+
+        <!-- STUDENT LIST -->
+        <div class="w-1/3 bg-white border rounded-xl p-4 h-[600px] overflow-y-auto">
+            <h3 class="font-bold mb-4">Students</h3>
+
+            {% for s in students %}
+            <a href="/teacher/performance?student_id={{ s.id }}" class="student-card block p-4 mb-2 rounded-lg border
+               {% if selected_student and selected_student.id == s.id %}
+                    bg-blue-50 border-blue-300
+               {% else %}
+                    hover:bg-gray-50
+               {% endif %}" data-name="{{ s.full_name | lower }}" data-id="{{ s.admission_number | lower }}">
+
+                <p class="font-bold text-sm">{{ s.full_name }}</p>
+                <p class="text-xs text-gray-500">{{ s.admission_number }}</p>
+                <p class="text-xs font-semibold text-green-600">
+                    Avg: {{ s.avg_marks or 0 }}%
+                </p>
+            </a>
+            {% endfor %}
+        </div>
+
+        <!-- DETAILS -->
+        <div class="flex-1 space-y-6">
+
+            {% if selected_student %}
+
+            <!-- SUMMARY -->
+            <div class="grid grid-cols-3 gap-4">
+                <div class="bg-white p-5 border rounded-xl">
+                    <p class="text-xs text-gray-400">Average Marks</p>
+                    <h3 class="text-2xl font-bold">{{ avg_marks }}%</h3>
+                </div>
+                <div class="bg-white p-5 border rounded-xl">
+                    <p class="text-xs text-gray-400">Percentile</p>
+                    <h3 class="text-2xl font-bold">{{ percentile }}</h3>
+                </div>
+                <div class="bg-white p-5 border rounded-xl">
+                    <p class="text-xs text-gray-400">Subjects</p>
+                    <h3 class="text-2xl font-bold">{{ subjects_count }}</h3>
+                </div>
+            </div>
+
+            <!-- SUBJECT CHART -->
+            <div class="bg-white p-6 border rounded-xl">
+                <h3 class="font-bold mb-4">Subject-wise Performance</h3>
+                <canvas id="performanceChart"></canvas>
+            </div>
+
+            <!-- STRONG / WEAK -->
+            <div class="grid grid-cols-2 gap-6">
+                <div class="bg-white p-5 border rounded-xl">
+                    <h3 class="font-bold text-red-600 mb-3">Weak Subjects</h3>
+                    {% for s in weak_subjects %}
+                    <p class="p-2 bg-red-50 rounded">{{ s.subject }} ({{ s.avg }}%)</p>
+                    {% else %}
+                    <p class="text-gray-400 text-sm">None 🎉</p>
+                    {% endfor %}
+                </div>
+
+                <div class="bg-white p-5 border rounded-xl">
+                    <h3 class="font-bold text-green-600 mb-3">Strong Subjects</h3>
+                    {% for s in strong_subjects %}
+                    <p class="p-2 bg-green-50 rounded">{{ s.subject }} ({{ s.avg }}%)</p>
+                    {% else %}
+                    <p class="text-gray-400 text-sm">None yet</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- EXAM BREAKDOWN -->
+            <div class="bg-white p-6 border rounded-xl">
+                <h3 class="font-bold mb-4">Exam-wise Breakdown</h3>
+
+                {% for exam, subs in exam_breakdown.items() %}
+                <details class="mb-3">
+                    <summary class="cursor-pointer font-semibold text-blue-600">
+                        {{ exam }}
+                    </summary>
+                    <div class="mt-2 space-y-2">
+                        {% for s in subs %}
+                        <div class="flex justify-between bg-gray-50 p-2 rounded">
+                            <span>{{ s.subject }}</span>
+                            <span class="font-bold">{{ s.percent }}%</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+
+            <!-- TREND -->
+            <div class="bg-white p-6 border rounded-xl">
+                <h3 class="font-bold mb-4">Performance Trend</h3>
+                <canvas id="trendChart"></canvas>
+            </div>
+
+            {% else %}
+            <p class="text-gray-400 italic">Select a student</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="perfData">
+{
+  "labels": {{ chart_labels | tojson }},
+  "values": {{ chart_values | tojson }},
+  "trend_labels": {{ trend_labels | tojson }},
+  "trend_values": {{ trend_values | tojson }}
+}
+</script>
+
+<script>
+    const data = JSON.parse(document.getElementById("perfData").textContent);
+
+    // SEARCH
+    document.getElementById("studentSearch").addEventListener("input", e => {
+        const q = e.target.value.toLowerCase();
+        document.querySelectorAll(".student-card").forEach(c => {
+            c.style.display =
+                c.dataset.name.includes(q) || c.dataset.id.includes(q)
+                    ? "block" : "none";
+        });
+    });
+
+    // BAR CHART
+    new Chart(document.getElementById("performanceChart"), {
+        type: "bar",
+        data: {
+            labels: data.labels,
+            datasets: [{
+                data: data.values,
+                backgroundColor: "#3b82f6"
+            }]
+        },
+        options: {
+            scales: { y: { beginAtZero: true, max: 100 } },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // TREND LINE
+    new Chart(document.getElementById("trendChart"), {
+        type: "line",
+        data: {
+            labels: data.trend_labels,
+            datasets: [{
+                data: data.trend_values,
+                borderColor: "#0d6efd",
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            scales: { y: { beginAtZero: true, max: 100 } },
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+
+{% endblock %}

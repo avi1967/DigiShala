@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="p-8">
+
+    <!-- HEADER -->
+    <div class="flex justify-between items-center mb-8">
+        <h1 class="text-2xl font-bold text-gray-800">
+            Bulletin Board
+        </h1>
+
+        {% if role == 'teacher' %}
+        <form method="post"
+              action="/teacher/bulletin"
+              enctype="multipart/form-data"
+              class="flex gap-2">
+
+            <input name="title"
+                   required
+                   placeholder="Title"
+                   class="border px-3 py-2 rounded-lg text-sm" />
+
+            <input name="content"
+                   required
+                   placeholder="Message"
+                   class="border px-3 py-2 rounded-lg text-sm" />
+
+            <input type="file"
+                   name="file"
+                   class="text-sm" />
+
+            <button class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+                <i class="fa-solid fa-plus"></i> Post
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    <!-- POSTS -->
+    <div class="space-y-6">
+
+        {% for post in bulletins %}
+        <div class="bg-white border rounded-xl p-6 shadow-sm">
+
+            <h3 class="text-lg font-bold text-gray-800 mb-2">
+                {{ post.title }}
+            </h3>
+
+            <div class="flex gap-4 text-xs text-gray-400 mb-3">
+                <span>By {{ post.created_by }}</span>
+                <span>
+                    <i class="fa-regular fa-calendar mr-1"></i>
+                    {{ post.created_at }}
+                </span>
+            </div>
+
+            <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                {{ post.content }}
+            </p>
+
+            {% if post.file %}
+            <a href="/uploads/{{ post.file }}"
+               download
+               class="inline-flex items-center gap-2 px-4 py-2
+                      bg-blue-50 text-blue-700 text-xs font-semibold
+                      rounded-lg border">
+                <i class="fa-solid fa-file-arrow-down"></i>
+                Download Attachment
+            </a>
+            {% endif %}
+        </div>
+        {% else %}
+        <p class="text-gray-400 italic">
+            No bulletin posts yet.
+        </p>
+        {% endfor %}
+
+    </div>
+</div>
+
+{% endblock %}
