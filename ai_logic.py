@@ -3,11 +3,7 @@ import numpy as np
 from sklearn.linear_model import LinearRegression
 from sklearn.cluster import KMeans
 
-
-# -------------------------------------------------
 # BASIC METRICS
-# -------------------------------------------------
-
 def get_avg_and_percentile(student_id: int):
     conn = get_connection()
     cur = conn.cursor(dictionary=True)
@@ -39,7 +35,6 @@ def get_avg_and_percentile(student_id: int):
 
     return round(avg, 2), round(percentile, 1)
 
-
 def analyze_subjects(student_id: int):
     conn = get_connection()
     cur = conn.cursor(dictionary=True)
@@ -61,10 +56,7 @@ def analyze_subjects(student_id: int):
 
     return strong, weak
 
-
-# -------------------------------------------------
 # STUDY PLAN (RULE-BASED AI)
-# -------------------------------------------------
 def generate_study_plan(student_id: int):
     conn = get_connection()
     cur = conn.cursor(dictionary=True)
@@ -104,12 +96,7 @@ def generate_study_plan(student_id: int):
 
     return plan
 
-
-
-# -------------------------------------------------
 # FINAL SCORE PREDICTION (ML)
-# -------------------------------------------------
-
 def predict_final_score(student_id: int):
     conn = get_connection()
     cur = conn.cursor(dictionary=True)
@@ -144,11 +131,7 @@ def predict_final_score(student_id: int):
 
     return round(float(predicted), 1)
 
-
-# -------------------------------------------------
 # LEARNING TYPE CLUSTERING (ML)
-# -------------------------------------------------
-
 def get_student_features(student_id: int):
     conn = get_connection()
     cur = conn.cursor(dictionary=True)
@@ -180,7 +163,6 @@ def get_student_features(student_id: int):
 
     return [avg, attendance, consistency]
 
-
 def interpret_learning_type(features):
     avg, attendance, consistency = features
 
@@ -190,11 +172,6 @@ def interpret_learning_type(features):
         return "Irregular Learner"
     else:
         return "Needs Academic Support"
-
-
-# -------------------------------------------------
-# 🔥 MASTER AI FUNCTION (USED BY ROUTES)
-# -------------------------------------------------
 
 def analyze_student_performance(student_id: int):
     avg_marks, percentile = get_avg_and_percentile(student_id)
@@ -244,8 +221,6 @@ def get_monthly_attendance(student_id: int, year: int, month: int):
         }
 
     return attendance
-
-
 
 def get_exam_wise_marks(student_id: int):
     """

@@ -35,19 +35,13 @@ app.mount("/certificates", StaticFiles(directory="certificates"), name="certific
 
 templates = Jinja2Templates(directory="templates")
 
-# -------------------------------------------------
 # HELPERS
-# -------------------------------------------------
-
-
 def safe_float(x):
     return float(x) if isinstance(x, Decimal) else x
 def require_login(request: Request):
     if "user" not in request.session:
         return RedirectResponse("/", 302)
     return None
-
-
 
 def sidebar_context(request: Request, active_page: str):
     user = request.session["user"]
@@ -71,14 +65,10 @@ def sidebar_context(request: Request, active_page: str):
         "unread_alerts": unread_alerts
     }
 
-# -------------------------------------------------
-# AUTH
-# -------------------------------------------------
-
+# ROUTES
 @app.get("/")
 def login_page(request: Request):
     return templates.TemplateResponse("login.html", {"request": request})
-
 
 @app.post("/login")
 def login(request: Request, username: str = Form(...), password: str = Form(...)):
@@ -106,17 +96,12 @@ def login(request: Request, username: str = Form(...), password: str = Form(...)
         302
     )
 
-
 @app.get("/logout")
 def logout(request: Request):
     request.session.clear()
     return RedirectResponse("/", 302)
 
-# -------------------------------------------------
 # TEACHER ROUTES
-# -------------------------------------------------
-
-
 @app.get("/teacher/dashboard")
 def teacher_dashboard(request: Request):
     if "user" not in request.session:
@@ -287,14 +272,12 @@ def mark_attendance(
     conn = get_connection()
     cur = conn.cursor()
 
-    # Save attendance WITHOUT reason
     cur.execute("""
         INSERT INTO attendance (student_id, attendance_date, status)
         VALUES (%s, %s, %s)
         ON DUPLICATE KEY UPDATE status=%s
     """, (student_id, attendance_date, status, status))
 
-    # Auto alert parent if ABSENT
     if status == "ABSENT":
         cur.execute("""
             INSERT INTO alerts (student_id, message, date)
@@ -416,9 +399,7 @@ def teacher_performance(
     cur.close()
     conn.close()
 
-    # =====================================================
-    # 🤖 AI ANALYSIS (NOT HARDCODED)
-    # =====================================================
+    # AI ANALYSIS 
     ai_result = analyze_student_performance(student_id)
 
     """
@@ -429,8 +410,6 @@ def teacher_performance(
         "predicted_final": float
     }
     """
-
-    # ---------- RENDER ----------
     return templates.TemplateResponse(
         "teacher/performance.html",
         {
@@ -449,7 +428,7 @@ def teacher_performance(
             "trend_labels": trend_labels,
             "trend_values": trend_values,
 
-            # 🤖 AI OUTPUTS
+            # AI OUTPUTS
             "learning_type": ai_result["learning_type"],
             "study_plan": ai_result["study_plan"],
             "predicted_final": ai_result["predicted_final"],
@@ -457,7 +436,6 @@ def teacher_performance(
             **sidebar_context(request, "performance")
         }
     )
-
 
 @app.get("/teacher/study-plan/{student_id}")
 def teacher_download_study_plan(
@@ -489,11 +467,6 @@ def teacher_download_study_plan(
         filename=f"{student['full_name']}_Study_Plan.pdf",
         media_type="application/pdf"
     )
-
-
-
-
-
 
 @app.get("/teacher/certificates")
 def teacher_certificates(request: Request, student_id: int | None = None):
@@ -576,7 +549,6 @@ def upload_certificate(
 
     return RedirectResponse(f"/teacher/certificates?student_id={student_id}", 302)
 
-
 @app.get("/teacher/appointment")
 def teacher_appointment(request: Request):
     if "user" not in request.session or request.session["user"]["role"] != "TEACHER":
@@ -625,11 +597,7 @@ def update_appointment(
 
     return RedirectResponse("/teacher/appointment", 302)
 
-
-# -------------------------------------------------
 # PARENT DASHBOARD
-# -------------------------------------------------
-
 @app.get("/parent/dashboard")
 def parent_dashboard(request: Request):
     if require_login(request):
@@ -668,9 +636,7 @@ def parent_dashboard(request: Request):
         }
     )
 
-# -------------------------------------------------
 # PARENT PAGES
-# -------------------------------------------------
 @app.get("/parent/alerts")
 def parent_alerts(request: Request):
     if "user" not in request.session or request.session["user"]["role"] != "PARENT":
@@ -701,7 +667,6 @@ def parent_alerts(request: Request):
             **sidebar_context(request, "alerts")
         }
     )
-
 
 @app.post("/parent/alerts/respond")
 def parent_alert_response(
@@ -809,7 +774,6 @@ def create_appointment(
 
     return RedirectResponse("/parent/appointment", 302)
 
-
 @app.get("/parent/appointment/sent")
 def appointment_sent(request: Request):
     return templates.TemplateResponse(
@@ -842,9 +806,6 @@ def parent_performance(request: Request):
     """
     analysis = analyze_student_performance(student_id)
 
-    # ---------- SAFETY NORMALIZATION ----------
-    # (prevents Decimal / None issues in templates & charts)
-
     analysis["avg_marks"] = float(analysis.get("avg_marks", 0))
     predicted = analysis.get("predicted_final")
 
@@ -866,7 +827,6 @@ def parent_performance(request: Request):
     analysis["study_plan"] = analysis.get("study_plan", [])
     analysis["learning_type"] = analysis.get("learning_type", "Undetermined")
 
-    # ---------- RENDER ----------
     return templates.TemplateResponse(
         "parent/performance.html",
         {
@@ -903,9 +863,6 @@ def download_study_plan(request: Request):
         media_type="application/pdf"
     )
 
-
-
-
 @app.get("/parent/certificates")
 def parent_certificates(request: Request):
     if "user" not in request.session or request.session["user"]["role"] != "PARENT":
@@ -935,10 +892,7 @@ def parent_certificates(request: Request):
         }
     )
 
-
-# -------------------------------------------------
 # BULLETIN BOARD (SHARED)
-# -------------------------------------------------
 @app.get("/{role}/bulletin")
 def bulletin(role: str, request: Request):
     if "user" not in request.session:
@@ -973,7 +927,6 @@ def bulletin(role: str, request: Request):
             **sidebar_context(request, "bulletin")
         }
     )
-
 
 @app.post("/teacher/bulletin")
 def create_bulletin(
